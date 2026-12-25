@@ -18,7 +18,7 @@ test('buildPrompt and stripDirectorBlock are idempotent on ChatGPT EN/ZH and Gem
     castCharacters: [characters[0]],
     count: 3
   }, assets);
-  assert.ok(enOut.includes('[CastDeck Director v0.1.0 — start]'));
+  assert.ok(enOut.includes('[CastDeck Director v0.2.0 — start]'));
   assert.ok(enOut.endsWith('\nn=3'));
   assert.equal(director.stripDirectorBlock(enOut), original);
 
@@ -28,14 +28,14 @@ test('buildPrompt and stripDirectorBlock are idempotent on ChatGPT EN/ZH and Gem
     lang: 'zh',
     castCharacters: [characters[0]]
   }, assets);
-  assert.ok(zhOut.includes('【CastDeck 导演助手 v0.1.0｜规则开始】'));
+  assert.ok(zhOut.includes('【CastDeck 导演助手 v0.2.0｜规则开始】'));
   assert.equal(director.stripDirectorBlock(zhOut), original);
 
   const geminiOut = director.buildPrompt(original, {
     target: 'gemini',
     castCharacters: [characters[0]]
   }, assets);
-  assert.ok(geminiOut.startsWith('[Image requirements v0.1.0 — start]\n'));
+  assert.ok(geminiOut.startsWith('[Image requirements v0.2.0 — start]\n'));
   assert.ok(geminiOut.includes('- Image 1:'));
   assert.equal(director.stripDirectorBlock(geminiOut), original);
 });

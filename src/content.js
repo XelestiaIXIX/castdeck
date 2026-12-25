@@ -55,7 +55,7 @@
     const previews = visible(cards).filter((el) => !el.querySelector(cards));
     const remove = visible('button, [role="button"]').filter((el) => {
       const label = el.getAttribute('aria-label') || el.getAttribute('title') || '';
-      return /^(?:移除|删除|刪除|移除已上传的|移除已上傳的|remove|delete)\s*(?:此|该|這個|the |this )?(?:图片|圖片|相片|照片|图像|圖像|附件|文件|檔案|image|photo|attachment|file|.+\.(?:png|jpe?g|webp|svg)\b)/i.test(label);
+      return /^(?:移除|删除|刪除|削除|삭제|제거|移除已上传的|移除已上傳的|remove|delete)\s*(?:此|该|這個|the |this )?(?:图片|圖片|相片|照片|图像|圖像|附件|文件|檔案|画像|写真|添付|이미지|사진|파일|첨부|image|photo|attachment|file|.+\.(?:png|jpe?g|webp|svg)\b)/i.test(label);
     });
     const thumbs = visible('img[src^="blob:"], img[src^="data:image/"]').filter((img) =>
       !img.closest('[contenteditable="true"]') && !img.src.startsWith('data:image/svg'));
@@ -66,8 +66,8 @@
     let legacy = null;
     for (const button of document.querySelectorAll('button')) {
       const label = button.getAttribute('aria-label') || '';
-      if (/打开输入菜单|開啟輸入選單|Open input menu|上传和工具|Upload and tools/i.test(label) && isShown(button)) return button;
-      if (!legacy && /上传文件|Add files/i.test(label) && isShown(button)) legacy = button;
+      if (/打开输入菜单|開啟輸入選單|Open input menu|上传和工具|Upload and tools|入力メニューを開く|アップロードとツール|입력 메뉴 열기|업로드 및 도구/i.test(label) && isShown(button)) return button;
+      if (!legacy && /上传文件|Add files|ファイルをアップロード|ファイルを追加|파일 업로드|파일 추가/i.test(label) && isShown(button)) legacy = button;
     }
     return legacy;
   }
@@ -108,7 +108,7 @@
     throw new Error(tr('errGeminiMenu'));
   }
 
-  const PIXAI_REF_BUTTON_RE = /新增參考圖片|新增参考图片|Add reference image/i;
+  const PIXAI_REF_BUTTON_RE = /新增參考圖片|新增参考图片|Add reference image|参照画像を追加|参考画像を追加|참조 이미지 추가|레퍼런스 이미지 추가/i;
   const pixaiDialogInput = () => {
     const input = document.querySelector('[role="dialog"] input[type="file"]');
     return input && document.contains(input) ? input : null;
@@ -167,7 +167,7 @@
       namesAttachments: false,
       countAttachments: (scope) => (scope
         ? [...scope.querySelectorAll('button[aria-label]')]
-          .filter((btn) => /移除圖片|移除图片|Remove image/i.test(btn.getAttribute('aria-label') || '')).length
+          .filter((btn) => /移除圖片|移除图片|Remove image|画像を削除|이미지 제거|이미지 삭제/i.test(btn.getAttribute('aria-label') || '')).length
         : 0),
       lazyUpload: true,
       ensureUploadInput: pixaiUploadInput,
@@ -198,7 +198,9 @@
       buttonAnchor: () => pickShown('[data-testid="composer-plus-btn"]')
         || pickShown('button[aria-label*="Add files"]')
         || pickShown('button[aria-label*="添加文件"]')
-        || pickShown('button[aria-label*="新增檔案"]'),
+        || pickShown('button[aria-label*="新增檔案"]')
+        || pickShown('button[aria-label*="ファイル"]')
+        || pickShown('button[aria-label*="파일"]'),
       attachmentScope: (composer) => composer.closest('form') || composer.parentElement,
       namesAttachments: true,
       countAttachments: (scope) => (scope ? scope.querySelectorAll('[aria-label], [data-filename], [title], img[alt]').length : 0),
@@ -295,7 +297,7 @@
     if (locked) throw new Error(tr('errRichTextLocked'));
   }
 
-  const PASTED_TEXT_RE = /粘贴的文本|Pasted text/i;
+  const PASTED_TEXT_RE = /粘贴的文本|Pasted text|貼り付けられたテキスト|붙여넣은 텍스트/i;
   function hasPastedTextCard(composer) {
     if (!site.keepLongPaste) return false;
     const scope = site.attachmentScope(composer);
@@ -345,7 +347,7 @@
     throw new Error(tr('errReadbackMismatch'));
   }
 
-  const MENTION_PLACEHOLDER_RE = /@(?:图片|圖片|Image)(\d+)/gi;
+  const MENTION_PLACEHOLDER_RE = /@(?:图片|圖片|画像|이미지|Image)(\d+)/gi;
   const mentionChips = (composer) => composer.querySelectorAll('.node-contextImageMention').length;
 
   function nextPlaceholder(composer, available) {
@@ -379,7 +381,7 @@
       selection.removeAllRanges();
       selection.addRange(range);
       document.execCommand('insertText', false, '@');
-      const optionRe = new RegExp(`^@\\s*(?:圖片|图片|image)\\s*${hit.slot}$`, 'i');
+      const optionRe = new RegExp(`^@\\s*(?:圖片|图片|画像|이미지|image)\\s*${hit.slot}$`, 'i');
       const option = await poll(() => [...document.querySelectorAll('button[role="option"]')]
         .find((button) => optionRe.test((button.textContent || '').trim())), 30);
       if (!option) {
@@ -448,17 +450,17 @@
   }
 
   // Optional ChatGPT Library reuse with perceptual dHash guard
-  const LIBRARY_SEARCH = 'input#library-file-picker-search, input[placeholder*="library" i], input[placeholder*="资料库"], input[placeholder*="资料空间"], input[placeholder*="search space" i]';
+  const LIBRARY_SEARCH = 'input#library-file-picker-search, input[placeholder*="library" i], input[placeholder*="资料库"], input[placeholder*="资料空间"], input[placeholder*="ライブラリ"], input[placeholder*="スペース"], input[placeholder*="라이브러리"], input[placeholder*="스페이스"], input[placeholder*="search space" i]';
   const libraryDialog = () => {
     const inputs = document.querySelectorAll(`[role="dialog"]:not([data-state="closed"]) :is(${LIBRARY_SEARCH})`);
     return [...inputs].find(isShown)?.closest('[role="dialog"]') || null;
   };
   const libraryEntry = () => [...document.querySelectorAll('button')]
-    .find((btn) => isShown(btn) && /Add from (?:library|space)|从资料(?:库|空间)添加|添加资料(?:库|空间)文件/i.test(btn.textContent || '')) || null;
+    .find((btn) => isShown(btn) && /Add from (?:library|space)|从资料(?:库|空间)添加|添加资料(?:库|空间)文件|(?:ライブラリ|スペース)から追加|(?:라이브러리|스페이스)에서 추가/i.test(btn.textContent || '')) || null;
   const libraryRow = (dialog, name) => [...dialog.querySelectorAll('button[aria-label]')]
     .find((btn) => (btn.getAttribute('aria-label') || '').includes(name)) || null;
   const libraryAddButton = (dialog) => [...dialog.querySelectorAll('button')]
-    .find((btn) => /Add to chat|添加到聊天/i.test(`${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''}`)) || null;
+    .find((btn) => /Add to chat|添加到聊天|チャットに追加|채팅에 추가/i.test(`${btn.textContent || ''} ${btn.getAttribute('aria-label') || ''}`)) || null;
 
   function lookPrint(source, crop) {
     const canvas = document.createElement('canvas');
@@ -485,7 +487,7 @@
   async function dismissLibrary(dialog) {
     if (!dialog || libraryDialog() !== dialog) return true;
     const close = [...dialog.querySelectorAll('button')].find((btn) =>
-      isShown(btn) && /^(Close|关闭)$/i.test((btn.getAttribute('aria-label') || btn.textContent || '').trim()));
+      isShown(btn) && /^(Close|关闭|閉じる|닫기)$/i.test((btn.getAttribute('aria-label') || btn.textContent || '').trim()));
     close?.click();
     if (await poll(() => libraryDialog() !== dialog, 6)) return true;
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true }));

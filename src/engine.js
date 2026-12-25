@@ -10,9 +10,9 @@
   'use strict';
 
   const PIXAI_MAX_SLOTS = 6;
-  const BODY_RE = /\b(full[\s-]?body|head[\s-]?to[\s-]?toe|upper[\s-]?body|half[\s-]?body|waist[\s-]?up|thigh[\s-]?up|standing|sitting|seated|walking|running|pose|outfit|dress|coat|suit|shoes|boots|back view|rear view)\b|全身|半身|立绘|站姿|坐姿|走姿|动作|姿势|换装|穿着|礼服|长裙|外套|西装|背影|背面|过膝|从头到脚/i;
-  const PROFILE_RE = /\b(side[\s-]?profile|profile view|strict profile|90[\s-]?degree|from the side|looking sideways)\b|侧脸|侧面|正侧|侧颜|侧影|侧身看/i;
-  const PORTRAIT_RE = /\b(close[\s-]?up|headshot|portrait|avatar|bust shot)\b|头像|特写|大头|近景|证件照/i;
+  const BODY_RE = /\b(full[\s-]?body|head[\s-]?to[\s-]?toe|upper[\s-]?body|half[\s-]?body|waist[\s-]?up|thigh[\s-]?up|standing|sitting|seated|walking|running|pose|outfit|dress|coat|suit|shoes|boots|back view|rear view)\b|全身|半身|立绘|站姿|坐姿|走姿|动作|姿势|换装|穿着|礼服|长裙|外套|西装|背影|背面|过膝|从头到脚|上半身|立ち絵|立ち姿|座り姿|後ろ姿|衣装|전신|상반신|반신|스탠딩|전신샷|앉은|뒷모습|의상/i;
+  const PROFILE_RE = /\b(side[\s-]?profile|profile view|strict profile|90[\s-]?degree|from the side|looking sideways)\b|侧脸|侧面|正侧|侧颜|侧影|侧身看|横顔|側面|옆모습|옆얼굴|측면/i;
+  const PORTRAIT_RE = /\b(close[\s-]?up|headshot|portrait|avatar|bust shot)\b|头像|特写|大头|近景|证件照|顔アップ|バストアップ|클로즈업|두상|증명사진/i;
 
   function escapeRegExp(value) {
     return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -182,7 +182,10 @@
   }
 
   function pixaiPlaceholder(slotNumber, lang = 'en') {
-    return lang === 'zh' ? `@图片${slotNumber}` : `@Image${slotNumber}`;
+    if (lang === 'zh') return `@图片${slotNumber}`;
+    if (lang === 'ja') return `@画像${slotNumber}`;
+    if (lang === 'ko') return `@이미지${slotNumber}`;
+    return `@Image${slotNumber}`;
   }
 
   function pixaiSlotPlan(existingCount, neededCount, reusedSlots) {

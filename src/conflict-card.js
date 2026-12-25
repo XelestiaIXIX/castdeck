@@ -34,7 +34,7 @@
 
   function open(conflicts, doc, meta = {}) {
     const d = doc || root.document;
-    const lang = meta.lang === 'zh' ? 'zh' : 'en';
+    const lang = ['en', 'zh', 'ja', 'ko'].includes(meta.lang) ? meta.lang : 'en';
 
     return new Promise((resolve) => {
       const existing = d.getElementById(CARD_ID);

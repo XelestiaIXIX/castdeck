@@ -41,7 +41,12 @@
         <div class="panel-head">
           <h1 id="editor-heading">Character</h1>
           <div class="head-actions">
-            <button type="button" id="btn-lang-top" class="ghost-btn">中文</button>
+            <select id="lang-top-select" class="ghost-btn" aria-label="Language">
+              <option value="en">English</option>
+              <option value="zh">简体中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+            </select>
             <button type="button" id="btn-save-char" class="primary-btn" data-i18n="btnSave">Save</button>
             <button type="button" id="btn-delete-char" class="danger-btn" data-i18n="btnDelete">Delete</button>
           </div>
@@ -71,6 +76,14 @@
           <label>
             <span data-i18n="charBriefZh">Identity Brief (Chinese)</span>
             <textarea id="char-brief-zh" rows="3"></textarea>
+          </label>
+          <label>
+            <span data-i18n="charBriefJa">Identity Brief (Japanese)</span>
+            <textarea id="char-brief-ja" rows="3"></textarea>
+          </label>
+          <label>
+            <span data-i18n="charBriefKo">Identity Brief (Korean)</span>
+            <textarea id="char-brief-ko" rows="3"></textarea>
           </label>
         </div>
 
@@ -107,6 +120,8 @@
               <option value="auto" data-i18n="langAuto">Auto (Browser)</option>
               <option value="en">English</option>
               <option value="zh">简体中文</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
             </select>
           </label>
           <label class="checkbox-inline"><input type="checkbox" id="set-gpt-en"> <span data-i18n="optChatgptEnglish">Use English director block on ChatGPT</span></label>

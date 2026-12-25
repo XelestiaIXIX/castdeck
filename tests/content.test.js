@@ -311,7 +311,7 @@ test('quick button click works end-to-end without calling fetch(data:) under str
 
   const toast = harness.byId.get('castdeck-toast');
   const composer = harness.byId.get('prompt-textarea');
-  assert.ok(composer.value.includes('[CastDeck Director v0.1.0 — start]'), `Director block missing. Toast=${toast?.textContent || ''} composer=${composer.value}`);
+  assert.ok(composer.value.includes('[CastDeck Director v0.2.0 — start]'), `Director block missing. Toast=${toast?.textContent || ''} composer=${composer.value}`);
   assert.equal(uploadedFiles.length, 1, 'Aria face reference file should be attached without fetch()');
   assert.equal(uploadedFiles[0].name, 'aria-face-default.png');
 });

@@ -26,8 +26,8 @@
     for (const node of document.querySelectorAll('[data-i18n]')) {
       node.textContent = tr(node.dataset.i18n);
     }
-    const topLang = el('btn-lang-top');
-    if (topLang) topLang.textContent = lang === 'zh' ? 'EN' : '中文';
+    const topLang = el('lang-top-select');
+    if (topLang) topLang.value = lang;
   }
 
   function renderSidebar() {
@@ -77,13 +77,13 @@
         return lab;
       };
 
-      row.appendChild(makeField(lang === 'zh' ? '特征名' : 'Label', i18n.pickText(trait.label, lang), (v) => {
+      row.appendChild(makeField(tr('traitLabelCol'), i18n.pickText(trait.label, lang), (v) => {
         trait.label = { ...trait.label, [lang]: v };
       }));
-      row.appendChild(makeField(lang === 'zh' ? '默认描述' : 'Default Trait', i18n.pickText(trait.defaultText, lang), (v) => {
+      row.appendChild(makeField(tr('traitDefaultCol'), i18n.pickText(trait.defaultText, lang), (v) => {
         trait.defaultText = { ...trait.defaultText, [lang]: v };
       }));
-      row.appendChild(makeField(lang === 'zh' ? '冲突词（逗号分隔）' : 'Conflict Keywords (comma-sep)', (trait.conflictKeywords || []).join(', '), (v) => {
+      row.appendChild(makeField(tr('traitKeywordsCol'), (trait.conflictKeywords || []).join(', '), (v) => {
         trait.conflictKeywords = storage.normalizeKeywords(v);
       }));
 
@@ -135,14 +135,14 @@
 
       const tagInput = document.createElement('input');
       tagInput.type = 'text';
-      tagInput.placeholder = lang === 'zh' ? '变体标签 (如 default)' : 'Variant tag (e.g. default)';
+      tagInput.placeholder = tr('variantTagPlaceholder');
       tagInput.value = asset.variantTag || '';
       tagInput.addEventListener('input', () => { asset.variantTag = tagInput.value.trim() || 'default'; });
       body.appendChild(tagInput);
 
       const kwInput = document.createElement('input');
       kwInput.type = 'text';
-      kwInput.placeholder = lang === 'zh' ? '触发词（逗号分隔）' : 'Trigger keywords (comma-sep)';
+      kwInput.placeholder = tr('triggerKwPlaceholder');
       kwInput.value = (asset.triggerKeywords || []).join(', ');
       kwInput.addEventListener('input', () => { asset.triggerKeywords = storage.normalizeKeywords(kwInput.value); });
       body.appendChild(kwInput);
@@ -177,6 +177,8 @@
     el('char-default').checked = Boolean(char.isDefault);
     el('char-brief-en').value = char.identityBrief?.en || '';
     el('char-brief-zh').value = char.identityBrief?.zh || '';
+    el('char-brief-ja').value = char.identityBrief?.ja || '';
+    el('char-brief-ko').value = char.identityBrief?.ko || '';
     renderTraits(char);
     renderAssets(char);
   }
@@ -268,7 +270,12 @@
         label: filename || file.name,
         variantTag: 'default',
         defaultRule: char.assets.length === 0 ? 'always' : 'on_keyword',
-        role: { en: `${char.name} reference image`, zh: `${char.name} 参考图` },
+        role: {
+          en: `${char.name} reference image`,
+          zh: `${char.name} 参考图`,
+          ja: `${char.name} 参照画像`,
+          ko: `${char.name} 참조 이미지`
+        },
         filename: filename || file.name,
         mimeType,
         sha256Prefix: hash
@@ -288,7 +295,7 @@
       id,
       name: `Character ${state.characters.length + 1}`,
       aliases: [],
-      identityBrief: { en: '', zh: '' },
+      identityBrief: { en: '', zh: '', ja: '', ko: '' },
       traits: [],
       assets: []
     });
@@ -339,8 +346,8 @@
     render();
   });
 
-  el('btn-lang-top').addEventListener('click', async () => {
-    lang = lang === 'zh' ? 'en' : 'zh';
+  el('lang-top-select').addEventListener('change', async (e) => {
+    lang = i18n.resolveLang(e.target.value);
     state.settings.lang = lang;
     await storage.saveState(state);
     render();
@@ -352,7 +359,12 @@
     char.name = el('char-name').value.trim() || char.name;
     char.aliases = storage.normalizeKeywords([char.name, ...storage.normalizeKeywords(el('char-aliases').value)]);
     char.isDefault = el('char-default').checked;
-    char.identityBrief = { en: el('char-brief-en').value.trim(), zh: el('char-brief-zh').value.trim() };
+    char.identityBrief = {
+      en: el('char-brief-en').value.trim(),
+      zh: el('char-brief-zh').value.trim(),
+      ja: el('char-brief-ja').value.trim(),
+      ko: el('char-brief-ko').value.trim()
+    };
     await storage.saveState(state);
     render();
     notify(tr('savedOk'));
@@ -374,8 +386,8 @@
     if (!char) return;
     char.traits.push(storage.normalizeTrait({
       id: `trait_${Date.now().toString(36)}`,
-      label: { en: 'Trait', zh: '特征' },
-      defaultText: { en: '', zh: '' },
+      label: { en: 'Trait', zh: '特征', ja: '特徴', ko: '특징' },
+      defaultText: { en: '', zh: '', ja: '', ko: '' },
       conflictKeywords: []
     }));
     renderTraits(char);

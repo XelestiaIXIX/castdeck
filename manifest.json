@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "CastDeck — Character Reference & Prompt Director",
   "short_name": "CastDeck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first character reference sheet manager and prompt director for ChatGPT, Gemini, and PixAI.",
   "permissions": [
     "activeTab",

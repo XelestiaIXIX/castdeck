@@ -89,8 +89,8 @@
       for (const el of doc.querySelectorAll('[data-i18n]')) {
         el.textContent = tr(el.dataset.i18n);
       }
-      const langBtn = doc.getElementById('btn-lang');
-      if (langBtn) langBtn.textContent = lang === 'zh' ? 'EN' : '中文';
+      const langSel = doc.getElementById('lang-select');
+      if (langSel) langSel.value = lang;
     }
 
     function fillStyleSelect(id, axis) {
@@ -281,11 +281,11 @@
       await loadAndRender();
       setStatus(tr('errDemoLoaded'));
     });
-    doc.getElementById('btn-lang').addEventListener('click', async () => {
-      const next = lang === 'zh' ? 'en' : 'zh';
+    doc.getElementById('lang-select').addEventListener('change', async (e) => {
+      const next = e.target.value;
       state.settings.lang = next;
       await storage.saveState(state);
-      lang = next;
+      lang = i18n.resolveLang(next);
       applyStaticI18n();
       renderSelects();
       renderCast();

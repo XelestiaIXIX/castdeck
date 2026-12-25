@@ -7,7 +7,7 @@
 [![Zero Backend](https://img.shields.io/badge/Backend-零后端%20%2F%20纯本地-059669.svg)](#隐私与架构)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](LICENSE)
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 | [日本語](README.ja.md) | [한국어](README.ko.md)
 
 <p align="center">
   <img src="docs/demo-workflow.svg" alt="CastDeck 工作流演示" width="100%">

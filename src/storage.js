@@ -42,12 +42,20 @@
   function normalizeLocalized(value) {
     if (typeof value === 'string') {
       const s = value.trim();
-      return { en: s, zh: s };
+      return { en: s, zh: s, ja: s, ko: s };
     }
-    if (!value || typeof value !== 'object') return { en: '', zh: '' };
+    if (!value || typeof value !== 'object') return { en: '', zh: '', ja: '', ko: '' };
     const en = String(value.en || '').trim();
     const zh = String(value.zh || '').trim();
-    return { en: en || zh, zh: zh || en };
+    const ja = String(value.ja || '').trim();
+    const ko = String(value.ko || '').trim();
+    const fallback = en || zh || ja || ko;
+    return {
+      en: en || fallback,
+      zh: zh || fallback,
+      ja: ja || fallback,
+      ko: ko || fallback
+    };
   }
 
   function normalizeKeywords(input) {
@@ -118,7 +126,7 @@
     const ai = src.ai && typeof src.ai === 'object' ? src.ai : {};
     const timeoutRaw = Number(ai.timeoutMs);
     return {
-      lang: ['auto', 'en', 'zh'].includes(src.lang) ? src.lang : d.lang,
+      lang: ['auto', 'en', 'zh', 'ja', 'ko'].includes(src.lang) ? src.lang : d.lang,
       chatgptEnglish: src.chatgptEnglish !== false,
       chatgptLibrary: Boolean(src.chatgptLibrary),
       keepLongPaste: src.keepLongPaste !== false,
@@ -537,24 +545,36 @@
       normalizeCharacter({
         id: 'char_aria',
         name: 'Aria',
-        aliases: ['Aria', '艾莉亚', 'Starlight Archivist'],
+        aliases: ['Aria', '艾莉亚', 'アリア', '아리아', 'Starlight Archivist'],
         isDefault: true,
         identityBrief: {
           en: 'Young woman in her early 20s, 168 cm tall, slender-athletic build, long silver-white braided hair, amber eyes, calm scholarly presence.',
-          zh: '20出头的年轻女性，身高 168 cm，修长匀称体态，银白色长编发，琥珀色眼瞳，沉静学者气质。'
+          zh: '20出头的年轻女性，身高 168 cm，修长匀称体态，银白色长编发，琥珀色眼瞳，沉静学者气质。',
+          ja: '20代前半の若い女性、身長168cm、すらりとした均整の取れた体型、銀白の長い三つ編み、琥珀色の瞳、落ち着いた知的な佇まい。',
+          ko: '20대 초반의 젊은 여성, 키 168cm, 늘씬하고 균형 잡힌 체형, 은백색 긴 땋은 머리, 호박색 눈동자, 차분하고 지적인 분위기.'
         },
         traits: [
           {
             id: 'trait_aria_hair',
-            label: { en: 'Hair Color', zh: '发色' },
-            defaultText: { en: 'silver-white hair', zh: '银白发色' },
-            conflictKeywords: ['blonde', 'golden hair', 'black hair', 'red hair', 'brunette', 'pink hair', '金发', '黑发', '红发', '棕发', '粉发']
+            label: { en: 'Hair Color', zh: '发色', ja: '髪色', ko: '머리색' },
+            defaultText: { en: 'silver-white hair', zh: '银白发色', ja: '銀白の髪', ko: '은백색 머리' },
+            conflictKeywords: [
+              'blonde', 'golden hair', 'black hair', 'red hair', 'brunette', 'pink hair',
+              '金发', '黑发', '红发', '棕发', '粉发',
+              '金髪', '黒髪', '赤髪', '茶髪', 'ピンク髪',
+              '금발', '흑발', '적발', '갈색 머리', '핑크 머리'
+            ]
           },
           {
             id: 'trait_aria_glasses',
-            label: { en: 'Eyewear', zh: '眼镜' },
-            defaultText: { en: 'thin round silver-rimmed glasses', zh: '细银框圆眼镜' },
-            conflictKeywords: ['no glasses', 'without glasses', 'bare face', 'sunglasses', '不戴眼镜', '摘下眼镜', '无眼镜', '墨镜']
+            label: { en: 'Eyewear', zh: '眼镜', ja: '眼鏡', ko: '안경' },
+            defaultText: { en: 'thin round silver-rimmed glasses', zh: '细银框圆眼镜', ja: '細い銀縁の丸眼鏡', ko: '얇은 은테 둥근 안경' },
+            conflictKeywords: [
+              'no glasses', 'without glasses', 'bare face', 'sunglasses',
+              '不戴眼镜', '摘下眼镜', '无眼镜', '墨镜',
+              'メガネなし', '眼鏡なし', '眼鏡を外す', 'サングラス',
+              '안경 없음', '안경 벗고', '선글라스'
+            ]
           }
         ],
         assets: [
@@ -565,10 +585,12 @@
             variantTag: 'default',
             triggerKeywords: [],
             defaultRule: 'always',
-            role: { en: 'Aria primary face reference', zh: 'Aria 主正脸参考图' },
+            role: { en: 'Aria primary face reference', zh: 'Aria 主正脸参考图', ja: 'Aria 正面顔リファレンス', ko: 'Aria 기본 정면 얼굴 참조' },
             scope: {
               en: 'Locks facial proportions and features only; do not copy clothing, pose, or plain card background.',
-              zh: '仅锁定面部比例与五官特征；不照抄参考卡背景、服装或姿势。'
+              zh: '仅锁定面部比例与五官特征；不照抄参考卡背景、服装或姿势。',
+              ja: '顔立ちと比率のみ固定します。背景・衣装・ポーズはコピーしません。',
+              ko: '얼굴 비율과 이목구비만 고정합니다. 배경, 의상, 포즈는 복사하지 않습니다.'
             },
             filename: 'aria-face-default.png',
             mimeType: 'image/png',
@@ -581,10 +603,12 @@
             variantTag: 'default',
             triggerKeywords: [],
             defaultRule: 'on_framing',
-            role: { en: 'Aria 168 cm body proportion sheet', zh: 'Aria 168 cm 体型比例三视图' },
+            role: { en: 'Aria 168 cm body proportion sheet', zh: 'Aria 168 cm 体型比例三视图', ja: 'Aria 168cm 体型三面図', ko: 'Aria 168cm 체형 삼면도' },
             scope: {
               en: 'Locks silhouette and height proportions only; design outfit and pose according to the scene.',
-              zh: '仅锁定身高与轮廓比例；服装与姿势随本次场景设计。'
+              zh: '仅锁定身高与轮廓比例；服装与姿势随本次场景设计。',
+              ja: '身長とシルエット比率のみ固定し、衣装とポーズはシーンに合わせて設計します。',
+              ko: '키와 실루엣 비율만 고정하며, 의상과 포즈는 장면에 맞게 구성합니다.'
             },
             filename: 'aria-body-sheet.png',
             mimeType: 'image/png',
@@ -595,18 +619,25 @@
       normalizeCharacter({
         id: 'char_kael',
         name: 'Kael',
-        aliases: ['Kael', '凯尔', 'Clockwork Navigator'],
+        aliases: ['Kael', '凯尔', 'カエル', '카엘', 'Clockwork Navigator'],
         isDefault: false,
         identityBrief: {
           en: 'Man in his mid-20s, 182 cm tall, tousled dark espresso hair, steel-grey eyes, warm confident grin, brass compass lapel pin.',
-          zh: '25岁左右的年轻男性，身高 182 cm，略带凌乱的深咖啡色短发，钢灰色眼瞳，自信松弛的气质。'
+          zh: '25岁左右的年轻男性，身高 182 cm，略带凌乱的深咖啡色短发，钢灰色眼瞳，自信松弛的气质。',
+          ja: '20代半ばの若い男性、身長182cm、無造作なダークエスプレッソの短髪、スチールグレーの瞳、余裕ある笑み、真鍮の羅針盤ピン。',
+          ko: '20대 중반의 젊은 남성, 키 182cm, 살짝 헝클어진 짙은 에스프레소 숏컷, 스틸 그레이 눈동자, 여유롭고 자신감 있는 미소, 황동 나침반 핀.'
         },
         traits: [
           {
             id: 'trait_kael_hair',
-            label: { en: 'Hair Color', zh: '发色' },
-            defaultText: { en: 'dark espresso hair', zh: '深咖啡色短发' },
-            conflictKeywords: ['blonde', 'white hair', 'silver hair', 'blue hair', '金发', '白发', '银发', '蓝发']
+            label: { en: 'Hair Color', zh: '发色', ja: '髪色', ko: '머리색' },
+            defaultText: { en: 'dark espresso hair', zh: '深咖啡色短发', ja: 'ダークエスプレッソの短髪', ko: '짙은 에스프레소 머리' },
+            conflictKeywords: [
+              'blonde', 'white hair', 'silver hair', 'blue hair',
+              '金发', '白发', '银发', '蓝发',
+              '金髪', '白髪', '銀髪', '青髪',
+              '금발', '백발', '은발', '파란 머리'
+            ]
           }
         ],
         assets: [
@@ -617,10 +648,12 @@
             variantTag: 'default',
             triggerKeywords: [],
             defaultRule: 'always',
-            role: { en: 'Kael primary face reference', zh: 'Kael 主正脸参考图' },
+            role: { en: 'Kael primary face reference', zh: 'Kael 主正脸参考图', ja: 'Kael 正面顔リファレンス', ko: 'Kael 기본 정면 얼굴 참조' },
             scope: {
               en: 'Locks facial bone structure and features only; do not copy clothing or card background.',
-              zh: '仅锁定面部骨相与五官特征；不照抄服装或背景。'
+              zh: '仅锁定面部骨相与五官特征；不照抄服装或背景。',
+              ja: '骨格と顔立ちのみ固定します。衣装やカード背景はコピーしません。',
+              ko: '얼굴 골격과 이목구비만 고정합니다. 의상이나 카드 배경은 복사하지 않습니다.'
             },
             filename: 'kael-face-default.png',
             mimeType: 'image/png',
@@ -631,12 +664,14 @@
             slot: 'profile',
             label: 'Kael Side Profile',
             variantTag: 'default',
-            triggerKeywords: ['side profile', 'profile', '侧脸', '侧面'],
+            triggerKeywords: ['side profile', 'profile', '侧脸', '侧面', '横顔', '側面', '옆모습', '옆얼굴', '측면'],
             defaultRule: 'on_framing',
-            role: { en: 'Kael side profile reference', zh: 'Kael 侧脸轮廓参考图' },
+            role: { en: 'Kael side profile reference', zh: 'Kael 侧脸轮廓参考图', ja: 'Kael 横顔リファレンス', ko: 'Kael 옆모습 윤곽 참조' },
             scope: {
               en: 'Guides jawline, nose bridge, and profile silhouette only.',
-              zh: '仅用于锚定鼻梁、下颌线与侧脸轮廓。'
+              zh: '仅用于锚定鼻梁、下颌线与侧脸轮廓。',
+              ja: '鼻筋・顎のライン・横顔のシルエットのみ参照します。',
+              ko: '콧날, 턱선, 옆모습 실루엣을 맞추는 데만 사용합니다.'
             },
             filename: 'kael-profile-default.png',
             mimeType: 'image/png',

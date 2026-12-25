@@ -238,7 +238,8 @@ textarea {
 }
 
 .mini-btn,
-.chip-btn {
+.chip-btn,
+.chip-select {
   padding: 4px 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -248,6 +249,11 @@ textarea {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.chip-select {
+  width: auto;
+  padding: 3px 6px;
 }
 
 .chip-btn.accent {
