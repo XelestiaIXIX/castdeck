@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CastDeck</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../assets/icons/icon-48.png" alt="CastDeck" width="24" height="24">
+      <div>
+        <div class="brand-name">CastDeck</div>
+        <div class="brand-sub" data-i18n="tagline">Character Reference & Prompt Director</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="btn-lang" class="chip-btn" title="Switch language">中文</button>
+      <button type="button" id="btn-manage" class="chip-btn accent" data-i18n="manageCast">Manage Cast</button>
+    </div>
+  </header>
+
+  <main id="popup-body">
+    <section id="empty-state" class="card empty-card hidden">
+      <h2 data-i18n="emptyCastTitle">No characters yet</h2>
+      <p data-i18n="emptyCastDesc">Load the built-in demo cast to test right away, or create your own character reference sheets.</p>
+      <div class="empty-actions">
+        <button type="button" id="btn-load-demo" class="primary-btn" data-i18n="loadDemoCast">Load Demo Cast (Aria & Kael)</button>
+        <button type="button" id="btn-add-first" class="secondary-btn" data-i18n="addCharacter">New Character</button>
+      </div>
+    </section>
+
+    <div id="controls-wrap">
+      <section class="card">
+        <div class="card-head">
+          <h3 data-i18n="sectionCast">Cast</h3>
+          <span id="cast-order" class="hint"></span>
+        </div>
+        <div id="cast-chips" class="chip-grid"></div>
+        <div id="variant-rows" class="variant-rows"></div>
+      </section>
+
+      <section class="card">
+        <h3 data-i18n="sectionRefs">Reference Sheets</h3>
+        <div class="grid-2">
+          <label>
+            <span data-i18n="refMode">Ref Mode</span>
+            <select id="refMode">
+              <option value="auto" data-i18n="refModeAuto">Auto (Face + rules)</option>
+              <option value="combo" data-i18n="refModeCombo">Prefer Combo Sheet</option>
+              <option value="none" data-i18n="refModeNone">Text Only (No images)</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="framing">Framing</span>
+            <select id="framing">
+              <option value="auto" data-i18n="framingAuto">Auto</option>
+              <option value="portrait" data-i18n="framingPortrait">Portrait</option>
+              <option value="upper_body" data-i18n="framingUpper">Upper Body</option>
+              <option value="full_body" data-i18n="framingFull">Full Body</option>
+              <option value="profile" data-i18n="framingProfile">Side Profile</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="profileSlot">Profile Ref</span>
+            <select id="profile">
+              <option value="auto" data-i18n="autoOpt">Auto</option>
+              <option value="on" data-i18n="onOpt">Always Include</option>
+              <option value="off" data-i18n="offOpt">Exclude</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="bodySlot">Body Ref</span>
+            <select id="body">
+              <option value="auto" data-i18n="autoOpt">Auto</option>
+              <option value="on" data-i18n="onOpt">Always Include</option>
+              <option value="off" data-i18n="offOpt">Exclude</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h3 data-i18n="sectionStyle">Style & Mood</h3>
+          <div class="inline-mini">
+            <button type="button" id="btn-all-model" class="mini-btn" data-i18n="allSetToModel">🤖 All 5 to Model</button>
+            <button type="button" id="btn-reset-shots" class="mini-btn" data-i18n="allSetToAuto">↺ Reset Shots</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <label>
+            <span data-i18n="styleMedium">Medium</span>
+            <select id="style"></select>
+          </label>
+          <label>
+            <span data-i18n="styleMood">Mood / Light</span>
+            <select id="styleMood"></select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 data-i18n="sectionShot">Shot & Camera</h3>
+        <div class="grid-2">
+          <label>
+            <span data-i18n="lens">Lens</span>
+            <select id="lens"></select>
+          </label>
+          <label>
+            <span data-i18n="camera">Camera Preset</span>
+            <select id="camera"></select>
+          </label>
+          <label>
+            <span data-i18n="composition">Composition</span>
+            <select id="composition"></select>
+          </label>
+          <label>
+            <span data-i18n="pose">Pose</span>
+            <select id="pose"></select>
+          </label>
+          <label>
+            <span data-i18n="expression">Expression</span>
+            <select id="expression"></select>
+          </label>
+          <label>
+            <span data-i18n="space">Scene Space</span>
+            <select id="space"></select>
+          </label>
+          <label>
+            <span data-i18n="ratio">Aspect Ratio</span>
+            <select id="ratio"></select>
+          </label>
+          <label>
+            <span data-i18n="batchCount">Batch Count</span>
+            <select id="count">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 data-i18n="sectionOptions">Director Options</h3>
+        <div class="checks">
+          <label class="check-row"><input type="checkbox" id="creativeOutfit" checked> <span data-i18n="creativeOutfit">Free outfit if unspecified</span></label>
+          <label class="check-row"><input type="checkbox" id="creativePose" checked> <span data-i18n="creativePose">Free pose if unspecified</span></label>
+          <label class="check-row"><input type="checkbox" id="creativeScene" checked> <span data-i18n="creativeScene">Free scene if unspecified</span></label>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="action-row">
+      <button type="button" id="btn-run-all" class="primary-btn" data-i18n="btnDirectorAndRefs">Director + Refs</button>
+      <button type="button" id="btn-run-refs" class="secondary-btn" data-i18n="btnRefsOnly">Refs Only</button>
+      <button type="button" id="btn-run-text" class="secondary-btn" data-i18n="btnDirectorOnly">Director Only</button>
+    </div>
+    <div id="status" class="status" role="status">Ready</div>
+  </footer>
+
+  <script src="i18n.js"></script>
+  <script src="presets.js"></script>
+  <script src="storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

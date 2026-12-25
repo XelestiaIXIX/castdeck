@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CastDeck Studio — Manage Cast & Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../assets/icons/icon-48.png" alt="CastDeck" width="28" height="28">
+        <div>
+          <div class="brand-title">CastDeck</div>
+          <div class="brand-sub" data-i18n="tagline">Character Reference & Prompt Director</div>
+        </div>
+      </div>
+
+      <div class="side-actions">
+        <button type="button" id="btn-new-char" class="primary-btn" data-i18n="addCharacter">New Character</button>
+        <button type="button" id="btn-load-demo" class="secondary-btn" data-i18n="loadDemoCast">Load Demo Cast (Aria & Kael)</button>
+      </div>
+
+      <div id="char-list" class="char-list"></div>
+
+      <div class="side-footer">
+        <button type="button" id="btn-open-settings" class="secondary-btn" data-i18n="settingsTitle">Extension Settings</button>
+        <div class="row-2">
+          <button type="button" id="btn-export" class="ghost-btn" data-i18n="btnExport">Export Backup</button>
+          <button type="button" id="btn-import" class="ghost-btn" data-i18n="btnImport">Import Backup</button>
+        </div>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="status-bar" class="status-bar hidden" role="status"></div>
+
+      <section id="char-editor" class="panel hidden">
+        <div class="panel-head">
+          <h1 id="editor-heading">Character</h1>
+          <div class="head-actions">
+            <button type="button" id="btn-lang-top" class="ghost-btn">中文</button>
+            <button type="button" id="btn-save-char" class="primary-btn" data-i18n="btnSave">Save</button>
+            <button type="button" id="btn-delete-char" class="danger-btn" data-i18n="btnDelete">Delete</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <label>
+            <span data-i18n="charName">Character Name</span>
+            <input type="text" id="char-name">
+          </label>
+          <label>
+            <span data-i18n="charAliases">Aliases (comma-separated)</span>
+            <input type="text" id="char-aliases">
+          </label>
+        </div>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="char-default">
+          <span data-i18n="charDefault">Use as fallback when no name is matched</span>
+        </label>
+
+        <div class="form-grid">
+          <label>
+            <span data-i18n="charBriefEn">Identity Brief (English)</span>
+            <textarea id="char-brief-en" rows="3"></textarea>
+          </label>
+          <label>
+            <span data-i18n="charBriefZh">Identity Brief (Chinese)</span>
+            <textarea id="char-brief-zh" rows="3"></textarea>
+          </label>
+        </div>
+
+        <section class="subpanel">
+          <div class="subpanel-head">
+            <h2 data-i18n="traitsTitle">Trait Locks & Conflict Keywords</h2>
+            <button type="button" id="btn-add-trait" class="secondary-btn" data-i18n="btnAddTrait">+ Add Trait Lock</button>
+          </div>
+          <div id="traits-list" class="stack"></div>
+        </section>
+
+        <section class="subpanel">
+          <div class="subpanel-head">
+            <h2 data-i18n="refsTitle">Reference Sheet Images</h2>
+          </div>
+          <div id="dropzone" class="dropzone" tabindex="0">
+            <span data-i18n="dropHint">Drag & drop PNG/JPG/WebP here or click to choose</span>
+            <input type="file" id="ref-upload-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden>
+          </div>
+          <div id="assets-grid" class="assets-grid"></div>
+        </section>
+      </section>
+
+      <section id="settings-panel" class="panel hidden">
+        <div class="panel-head">
+          <h1 data-i18n="settingsTitle">Extension Settings</h1>
+          <button type="button" id="btn-save-settings" class="primary-btn" data-i18n="optSaveSettings">Save Settings</button>
+        </div>
+
+        <div class="subpanel stack">
+          <label>
+            <span data-i18n="langLabel">Interface Language</span>
+            <select id="set-lang">
+              <option value="auto" data-i18n="langAuto">Auto (Browser)</option>
+              <option value="en">English</option>
+              <option value="zh">简体中文</option>
+            </select>
+          </label>
+          <label class="checkbox-inline"><input type="checkbox" id="set-gpt-en"> <span data-i18n="optChatgptEnglish">Use English director block on ChatGPT</span></label>
+          <label class="checkbox-inline"><input type="checkbox" id="set-gpt-lib"> <span data-i18n="optChatgptLibrary">Try reusing matching files from ChatGPT Library (experimental)</span></label>
+          <label class="checkbox-inline"><input type="checkbox" id="set-keep-paste"> <span data-i18n="optKeepLongPaste">Keep long pastes (>= 1,000 chars) as plain text in ChatGPT</span></label>
+          <div class="form-grid-3">
+            <label class="checkbox-inline"><input type="checkbox" id="set-cr-outfit"> <span data-i18n="creativeOutfit">Free outfit if unspecified</span></label>
+            <label class="checkbox-inline"><input type="checkbox" id="set-cr-pose"> <span data-i18n="creativePose">Free pose if unspecified</span></label>
+            <label class="checkbox-inline"><input type="checkbox" id="set-cr-scene"> <span data-i18n="creativeScene">Free scene if unspecified</span></label>
+          </div>
+        </div>
+
+        <div class="subpanel stack">
+          <h2 data-i18n="optAiTitle">Optional BYOK AI Conflict & Subject Check</h2>
+          <p class="muted" data-i18n="optAiDesc"></p>
+          <label class="checkbox-inline"><input type="checkbox" id="set-ai-enabled"> <span data-i18n="optAiEnable">Enable AI semantic check</span></label>
+          <div class="form-grid">
+            <label>
+              <span data-i18n="optAiProvider">Provider</span>
+              <select id="set-ai-provider">
+                <option value="openai">OpenAI-Compatible (/chat/completions)</option>
+                <option value="gemini">Google Gemini API</option>
+              </select>
+            </label>
+            <label>
+              <span data-i18n="optAiModel">Model</span>
+              <input type="text" id="set-ai-model" placeholder="gpt-4o-mini">
+            </label>
+            <label>
+              <span data-i18n="optAiBaseUrl">Base URL</span>
+              <input type="text" id="set-ai-base-url" placeholder="https://api.openai.com/v1">
+            </label>
+            <label>
+              <span data-i18n="optAiTimeout">Timeout (ms)</span>
+              <input type="number" id="set-ai-timeout" min="1000" max="60000" step="500" value="10000">
+            </label>
+          </div>
+          <label>
+            <span data-i18n="optAiKey">API Key</span>
+            <input type="password" id="set-ai-key" autocomplete="off" placeholder="sk-...">
+          </label>
+          <div class="head-actions">
+            <button type="button" id="btn-test-ai" class="secondary-btn" data-i18n="btnTestAi">Test Connection</button>
+            <span id="ai-test-result" class="muted"></span>
+          </div>
+          <p class="muted small" data-i18n="optAiNote"></p>
+        </div>
+      </section>
+
+      <section id="empty-welcome" class="panel welcome-card hidden">
+        <h1 data-i18n="emptyCastTitle">No characters yet</h1>
+        <p class="muted" data-i18n="demoCastNotice"></p>
+        <div class="head-actions">
+          <button type="button" id="btn-welcome-demo" class="primary-btn" data-i18n="loadDemoCast">Load Demo Cast (Aria & Kael)</button>
+          <button type="button" id="btn-welcome-new" class="secondary-btn" data-i18n="addCharacter">New Character</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="storage.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
