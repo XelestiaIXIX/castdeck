@@ -11,10 +11,12 @@
   if (!engine || !director || !storage || globalThis.__castDeckLoaded) return;
   globalThis.__castDeckLoaded = true;
 
+  const INLINE_BAR_ID = 'castdeck-inline-bar';
   const BTN_DIRECTOR_REFS = 'castdeck-btn-director-refs';
   const BTN_REFS_ONLY = 'castdeck-btn-refs-only';
   const BTN_DIRECTOR_ONLY = 'castdeck-btn-director-only';
   const TOAST_ID = 'castdeck-toast';
+  const INSTANCE_ID = Math.random().toString(36).slice(2, 10);
   const LONG_PASTE_MIN = 1000;
   const LOOK_THRESHOLD = 10;
 
@@ -556,6 +558,35 @@
     return { picked, remaining, broken };
   }
 
+  function isContextInvalidated(error) {
+    const msg = String(error?.message || error || '');
+    return /Extension context invalidated/i.test(msg);
+  }
+
+  function hasValidExtensionContext() {
+    if (!globalThis.chrome?.runtime) return true; // non-extension sandbox/test
+    if (!('id' in globalThis.chrome.runtime)) return true; // minimal test mock without runtime.id
+    return Boolean(globalThis.chrome.runtime.id);
+  }
+
+  function dataUrlToBlob(dataUrl, mimeFallback = 'image/png') {
+    const str = String(dataUrl || '');
+    const match = str.match(/^data:([^;,]*)(?:;[^,]*)?(;base64)?,(.*)$/is);
+    if (!match) throw new Error('Invalid reference image data URL');
+    const type = match[1] || mimeFallback || 'image/png';
+    const isBase64 = Boolean(match[2]) || /^data:[^,]*;base64,/i.test(str);
+    const raw = match[3] || '';
+    if (isBase64) {
+      const binary = atob(raw);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type });
+    }
+    const decoded = decodeURIComponent(raw);
+    const bytes = new TextEncoder().encode(decoded);
+    return new Blob([bytes], { type });
+  }
+
   async function dataUrlToFile(dataUrl, filename, mimeFallback) {
     const str = String(dataUrl || '');
     if (str.startsWith('data:image/svg+xml') && typeof document !== 'undefined' && typeof Image === 'function') {
@@ -580,10 +611,9 @@
         });
         const pngName = String(filename || 'reference.png').replace(/\.svg$/i, '.png');
         return new File([pngBlob], pngName, { type: 'image/png', lastModified: Date.now() });
-      } catch { /* fall through to direct blob conversion */ }
+      } catch { /* fall through to pure in-memory data URL decode */ }
     }
-    const response = await fetch(dataUrl);
-    const blob = await response.blob();
+    const blob = dataUrlToBlob(str, mimeFallback);
     const type = blob.type || mimeFallback || 'image/png';
     return new File([blob], filename, { type, lastModified: Date.now() });
   }
@@ -867,6 +897,11 @@
   }
 
   async function handleAction(button, overrides = {}, mode = 'director', hooks = {}) {
+    if (!hasValidExtensionContext()) {
+      const msg = tr('errContextInvalidated');
+      showToast(msg, 'error', true);
+      return { ok: false, error: msg };
+    }
     if (busy) return { ok: false, error: tr('errBusy') };
     busy = true;
     const onlyRefs = mode === 'masters-only';
@@ -925,11 +960,11 @@
       showToast(lines.join('\n'), result.attachmentsVisible ? 'success' : 'error', Boolean(result.conflictMeta?.showFallbackBanner));
       return { ok: true, ...result };
     } catch (error) {
-      const msg = error?.message || String(error);
+      const msg = isContextInvalidated(error) ? tr('errContextInvalidated') : (error?.message || String(error));
       if (targetBtn) {
         targetBtn.textContent = tr(onlyRefs ? 'btnRetryRefsOnly' : (onlyDirector ? 'btnRetryDirectorOnly' : 'btnRetryDirectorAndRefs'));
       }
-      showToast(msg, 'error');
+      showToast(msg, 'error', isContextInvalidated(error));
       return { ok: false, error: msg };
     } finally {
       busy = false;
@@ -937,22 +972,55 @@
     }
   }
 
+  function findBarAnchor(plus) {
+    // Walk past any adjacent third-party injected buttons so we never fight for plus.nextElementSibling
+    let anchor = plus;
+    let guard = 0;
+    while (anchor.nextElementSibling && guard < 12) {
+      const sib = anchor.nextElementSibling;
+      const sibId = String(sib.id || '');
+      if (sib.tagName === 'BUTTON' && sibId && sibId !== INLINE_BAR_ID) {
+        anchor = sib;
+        guard += 1;
+        continue;
+      }
+      break;
+    }
+    return anchor;
+  }
+
   function ensureButtons() {
     const plus = site.buttonAnchor();
     if (!plus?.parentElement) return;
-    let anchor = plus;
+
+    let bar = document.getElementById(INLINE_BAR_ID);
+    if (bar && bar.dataset?.castdeckInstance !== INSTANCE_ID) {
+      bar.remove();
+      bar = null;
+    }
+
+    if (bar) {
+      // Zero DOM writes when already mounted in the active composer parent — breaks MutationObserver tug-of-war!
+      if (bar.parentElement === plus.parentElement) return;
+      findBarAnchor(plus).insertAdjacentElement('afterend', bar);
+      return;
+    }
+
+    bar = document.createElement('span');
+    bar.id = INLINE_BAR_ID;
+    bar.dataset.castdeckInstance = INSTANCE_ID;
+    bar.style.cssText = [
+      'display:inline-flex', 'align-items:center', 'gap:4px',
+      'margin-left:4px', 'flex-shrink:0', 'position:relative',
+      'z-index:2', 'pointer-events:auto'
+    ].join(';');
+
     const specs = [
       { id: BTN_DIRECTOR_REFS, mode: 'director', label: tr('btnDirectorAndRefs') },
       { id: BTN_REFS_ONLY, mode: 'masters-only', label: tr('btnRefsOnly') },
       { id: BTN_DIRECTOR_ONLY, mode: 'director-only', label: tr('btnDirectorOnly') }
     ];
     for (const spec of specs) {
-      const existing = document.getElementById(spec.id);
-      if (existing) {
-        if (existing.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', existing);
-        anchor = existing;
-        continue;
-      }
       const btn = document.createElement('button');
       btn.id = spec.id;
       btn.type = 'button';
@@ -960,18 +1028,22 @@
       btn.textContent = spec.label;
       btn.title = `CastDeck v${director.VERSION}`;
       btn.style.cssText = [
-        'height:30px', 'padding:0 10px', 'margin-left:4px',
+        'height:30px', 'padding:0 10px',
         'border:1px solid rgba(127,127,127,.3)', 'border-radius:999px',
         'background:transparent', 'color:inherit',
         'font:600 12px/1 system-ui,-apple-system,sans-serif',
-        'cursor:pointer', 'white-space:nowrap'
+        'cursor:pointer', 'white-space:nowrap', 'pointer-events:auto'
       ].join(';');
       btn.addEventListener('mouseenter', () => { btn.style.background = 'rgba(127,127,127,.14)'; });
       btn.addEventListener('mouseleave', () => { btn.style.background = 'transparent'; });
-      btn.addEventListener('click', () => handleAction(btn, {}, spec.mode));
-      anchor.insertAdjacentElement('afterend', btn);
-      anchor = btn;
+      btn.addEventListener('click', (event) => {
+        if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
+        handleAction(btn, {}, spec.mode);
+      });
+      bar.appendChild(btn);
     }
+
+    findBarAnchor(plus).insertAdjacentElement('afterend', bar);
   }
 
   if (globalThis.chrome?.runtime?.onMessage) {
