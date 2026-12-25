@@ -202,7 +202,36 @@
   async function getAssetBlob(assetId, customStore) {
     if (!assetId) return '';
     const value = await rawGet(BLOB_PREFIX + assetId, customStore);
-    return typeof value === 'string' ? value : '';
+    if (typeof value !== 'string') return '';
+    if (value.startsWith('data:image/svg+xml')) {
+      try {
+        const commaIdx = value.indexOf(',');
+        const decoded = commaIdx >= 0 ? decodeURIComponent(value.slice(commaIdx + 1)) : value;
+        if (/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/.test(decoded)) {
+          const demo = createDemoCast();
+          const fixed = demo.blobs[assetId];
+          if (fixed) {
+            const dims = {
+              asset_aria_face: [512, 640],
+              asset_aria_body: [640, 640],
+              asset_kael_face: [512, 640],
+              asset_kael_profile: [512, 640]
+            };
+            const [w, h] = dims[assetId] || [512, 640];
+            const repaired = await svgDataUrlToPngDataUrl(fixed, w, h);
+            await saveAssetBlob(assetId, repaired, customStore);
+            return repaired;
+          }
+          const sanitized = decoded.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
+          const repaired = svgToDataUrl(sanitized);
+          await saveAssetBlob(assetId, repaired, customStore);
+          return repaired;
+        }
+      } catch {
+        // leave existing value untouched if malformed percent-encoding
+      }
+    }
+    return value;
   }
 
   async function deleteAssetBlob(assetId, customStore) {
@@ -225,6 +254,15 @@
       h = Math.imul(h, 0x01000193) >>> 0;
     }
     return h.toString(16).padStart(8, '0').slice(0, 6);
+  }
+
+  function escapeXml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
   }
 
   function svgToDataUrl(svg) {
@@ -305,15 +343,15 @@
   </g>
   <circle cx="256" cy="242" r="185" fill="url(#halo)"/>
   <circle cx="256" cy="242" r="136" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
-  <!-- Hair back & side braids -->
+  <!-- Hair back and side braids -->
   <path d="M162 246 C158 140, 354 140, 350 246 C362 340, 344 410, 318 446 L194 446 C168 410, 150 340, 162 246 Z" fill="${hair}"/>
   <path d="M180 286 Q168 350 184 418" stroke="${hairHighlight || '#ffffff'}" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.28"/>
   <path d="M332 286 Q344 350 328 418" stroke="${hairHighlight || '#ffffff'}" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.28"/>
-  <!-- Shoulders & collar -->
+  <!-- Shoulders and collar -->
   <path d="M122 508 C134 398, 212 368, 256 368 C300 368, 378 398, 390 508 Z" fill="${accent}"/>
   <path d="M222 368 L256 416 L290 368" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="4" stroke-linejoin="round"/>
   ${pinSvg}
-  <!-- Neck & face -->
+  <!-- Neck and face -->
   <rect x="235" y="314" width="42" height="58" rx="18" fill="#efd9cb"/>
   <path d="M188 242 C188 188, 324 188, 324 242 C324 300, 290 336, 256 336 C222 336, 188 300, 188 242 Z" fill="#f8e8dd"/>
   <!-- Soft blush -->
@@ -335,12 +373,12 @@
   <!-- Mouth -->
   <path d="M244 294 Q256 303 268 294" stroke="#9e6d65" stroke-width="3.4" fill="none" stroke-linecap="round"/>
   ${stripSvg}
-  <!-- Badge & labels -->
+  <!-- Badge and labels -->
   <rect x="30" y="30" width="144" height="36" rx="18" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
-  <text x="102" y="53" font-family="system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="0.06em" fill="#ffffff" text-anchor="middle">${badge}</text>
+  <text x="102" y="53" font-family="system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="0.06em" fill="#ffffff" text-anchor="middle">${escapeXml(badge)}</text>
   <text x="480" y="53" font-family="system-ui,sans-serif" font-size="11" font-weight="600" fill="rgba(255,255,255,0.68)" text-anchor="end">CASTDECK REF</text>
-  <text x="256" y="558" font-family="system-ui,sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">${title}</text>
-  <text x="256" y="594" font-family="system-ui,sans-serif" font-size="17" font-weight="500" fill="rgba(255,255,255,0.86)" text-anchor="middle">${subtitle}</text>
+  <text x="256" y="558" font-family="system-ui,sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">${escapeXml(title)}</text>
+  <text x="256" y="594" font-family="system-ui,sans-serif" font-size="17" font-weight="500" fill="rgba(255,255,255,0.86)" text-anchor="middle">${escapeXml(subtitle)}</text>
 </svg>`;
   }
 
@@ -372,16 +410,16 @@
   <path d="M202 184 Q260 158 308 188" stroke="${hairHighlight || '#fcd34d'}" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.28"/>
   <!-- Ear -->
   <ellipse cx="236" cy="264" rx="10" ry="18" fill="#ebd2c2"/>
-  <!-- Profile eye & brow -->
+  <!-- Profile eye and brow -->
   <path d="M286 240 L314 244" stroke="#302421" stroke-width="3.2" stroke-linecap="round"/>
   <ellipse cx="302" cy="256" rx="5.5" ry="7.5" fill="${eyeColor || '#64748b'}"/>
   <circle cx="304" cy="255" r="2.2" fill="#fff"/>
   ${stripSvg}
   <rect x="30" y="30" width="154" height="36" rx="18" fill="rgba(255,255,255,0.18)" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
-  <text x="107" y="53" font-family="system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="0.06em" fill="#ffffff" text-anchor="middle">${badge}</text>
+  <text x="107" y="53" font-family="system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="0.06em" fill="#ffffff" text-anchor="middle">${escapeXml(badge)}</text>
   <text x="480" y="53" font-family="system-ui,sans-serif" font-size="11" font-weight="600" fill="rgba(255,255,255,0.68)" text-anchor="end">90° PROFILE</text>
-  <text x="256" y="558" font-family="system-ui,sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">${title}</text>
-  <text x="256" y="594" font-family="system-ui,sans-serif" font-size="17" font-weight="500" fill="rgba(255,255,255,0.86)" text-anchor="middle">${subtitle}</text>
+  <text x="256" y="558" font-family="system-ui,sans-serif" font-size="38" font-weight="800" fill="#ffffff" text-anchor="middle">${escapeXml(title)}</text>
+  <text x="256" y="594" font-family="system-ui,sans-serif" font-size="17" font-weight="500" fill="rgba(255,255,255,0.86)" text-anchor="middle">${escapeXml(subtitle)}</text>
 </svg>`;
   }
 
@@ -438,8 +476,8 @@
   <text x="152" y="506" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="rgba(255,255,255,0.84)" text-anchor="middle">FRONT</text>
   <text x="308" y="506" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="rgba(255,255,255,0.84)" text-anchor="middle">SIDE</text>
   <text x="464" y="506" font-family="system-ui,sans-serif" font-size="13" font-weight="700" fill="rgba(255,255,255,0.84)" text-anchor="middle">BACK</text>
-  <text x="320" y="564" font-family="system-ui,sans-serif" font-size="30" font-weight="800" fill="#ffffff" text-anchor="middle">${title}</text>
-  <text x="320" y="596" font-family="system-ui,sans-serif" font-size="16" font-weight="500" fill="rgba(255,255,255,0.85)" text-anchor="middle">${subtitle}</text>
+  <text x="320" y="564" font-family="system-ui,sans-serif" font-size="30" font-weight="800" fill="#ffffff" text-anchor="middle">${escapeXml(title)}</text>
+  <text x="320" y="596" font-family="system-ui,sans-serif" font-size="16" font-weight="500" fill="rgba(255,255,255,0.85)" text-anchor="middle">${escapeXml(subtitle)}</text>
 </svg>`;
   }
 

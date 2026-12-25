@@ -72,3 +72,21 @@ test('exportBackup and importBackup round-trip characters and image blobs', asyn
   assert.equal(loaded.characters.length, 2);
   assert.equal(await storage.getAssetBlob('asset_kael_face', storeB), backup.blobs.asset_kael_face);
 });
+
+test('all demo SVG blobs are strict XML without unescaped ampersands and getAssetBlob auto-heals stale cache', async () => {
+  const { blobs } = storage.createDemoCast();
+  const badAmp = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/;
+  for (const [id, url] of Object.entries(blobs)) {
+    const svg = decodeURIComponent(url.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
+    assert.equal(badAmp.test(svg), false, `${id} contains unescaped ampersand in SVG`);
+  }
+  assert.ok(decodeURIComponent(blobs.asset_aria_face).includes('Silver Hair &amp; Glasses'));
+
+  const store = createMockStore();
+  const broken = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg><text>Silver Hair & Glasses</text></svg>');
+  await storage.saveAssetBlob('asset_aria_face', broken, store);
+  const healed = await storage.getAssetBlob('asset_aria_face', store);
+  assert.ok(!healed.includes('Silver%20Hair%20%26%20Glasses'));
+  const healedSvg = decodeURIComponent(healed.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
+  assert.equal(badAmp.test(healedSvg), false);
+});
